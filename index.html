@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Angry Birds 3D</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ccircle cx='50' cy='55' r='38' fill='%23e53935'/%3E%3Ccircle cx='40' cy='45' r='9' fill='white'/%3E%3Ccircle cx='60' cy='45' r='9' fill='white'/%3E%3Ccircle cx='40' cy='46' r='4' fill='black'/%3E%3Ccircle cx='60' cy='46' r='4' fill='black'/%3E%3Cpolygon points='50,55 68,60 50,66' fill='%23fdd835'/%3E%3C/svg%3E" />
+    <style>
+      :root { color-scheme: dark; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 100%; height: 100%; overflow: hidden; background: #87b7e0; font-family: 'Trebuchet MS', 'Segoe UI', sans-serif; }
+      #app { position: fixed; inset: 0; }
+      canvas { display: block; touch-action: none; }
+
+      .hud { position: fixed; top: 0; left: 0; right: 0; padding: 14px 18px; display: flex; justify-content: space-between; align-items: flex-start; pointer-events: none; z-index: 10; text-shadow: 0 2px 4px rgba(0,0,0,.45); }
+      .hud .panel { background: rgba(20, 30, 45, .55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.18); border-radius: 14px; padding: 10px 16px; color: #fff; }
+      .hud .label { font-size: 11px; letter-spacing: .12em; text-transform: uppercase; opacity: .75; }
+      .hud .value { font-size: 26px; font-weight: 700; line-height: 1.05; }
+      .birds { display: flex; gap: 7px; margin-top: 6px; }
+      .bird-dot { width: 16px; height: 16px; border-radius: 50%; background: #e53935; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); }
+      .bird-dot.used { background: rgba(255,255,255,.15); box-shadow: none; }
+
+      .hint { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: rgba(20,30,45,.55); backdrop-filter: blur(6px); border: 1px solid rgba(255,255,255,.18); border-radius: 999px; padding: 9px 20px; color: #fff; font-size: 14px; z-index: 10; text-align: center; pointer-events: none; transition: opacity .4s; }
+
+      .overlay { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; background: rgba(10, 18, 30, .62); backdrop-filter: blur(4px); z-index: 20; transition: opacity .35s; }
+      .overlay.hidden { opacity: 0; pointer-events: none; }
+      .card { background: linear-gradient(160deg, #223247, #16212f); border: 1px solid rgba(255,255,255,.16); border-radius: 22px; padding: 34px 40px; text-align: center; color: #fff; max-width: 440px; box-shadow: 0 24px 60px rgba(0,0,0,.5); }
+      .card h1 { font-size: 34px; margin-bottom: 6px; letter-spacing: .01em; }
+      .card .sub { opacity: .8; font-size: 15px; margin-bottom: 20px; line-height: 1.5; }
+      .card .stat-big { font-size: 44px; font-weight: 800; color: #ffd54f; margin: 4px 0 2px; }
+      .card button { pointer-events: auto; cursor: pointer; border: none; border-radius: 12px; padding: 13px 30px; font-size: 17px; font-weight: 700; font-family: inherit; background: linear-gradient(180deg, #ffd54f, #f5a623); color: #3a2a05; box-shadow: 0 6px 16px rgba(245,166,35,.4); transition: transform .12s, box-shadow .12s; margin-top: 8px; }
+      .card button:hover { transform: translateY(-2px); box-shadow: 0 9px 22px rgba(245,166,35,.5); }
+      .card button:active { transform: translateY(0); }
+      .card .controls { text-align: left; font-size: 13px; opacity: .82; margin: 18px auto 4px; max-width: 320px; line-height: 1.7; }
+      .card .controls b { color: #ffd54f; }
+
+      .powerbar-wrap { position: fixed; left: 50%; bottom: 66px; transform: translateX(-50%); width: 220px; height: 10px; border-radius: 999px; background: rgba(0,0,0,.35); border: 1px solid rgba(255,255,255,.2); overflow: hidden; z-index: 10; opacity: 0; transition: opacity .2s; }
+      .powerbar-wrap.show { opacity: 1; }
+      .powerbar { height: 100%; width: 0%; background: linear-gradient(90deg, #6ee06e, #ffd54f, #e53935); border-radius: 999px; }
+    </style>
+  </head>
+  <body>
+    <div id="app"></div>
+
+    <div class="hud">
+      <div class="panel">
+        <div class="label">Score</div>
+        <div class="value" id="score">0</div>
+      </div>
+      <div class="panel" style="text-align:center">
+        <div class="label">Level</div>
+        <div class="value" id="level">1</div>
+      </div>
+      <div class="panel" style="text-align:right">
+        <div class="label">Birds</div>
+        <div class="birds" id="birds"></div>
+      </div>
+    </div>
+
+    <div class="powerbar-wrap" id="powerbarWrap"><div class="powerbar" id="powerbar"></div></div>
+    <div class="hint" id="hint">Click & drag the bird back, then release to launch</div>
+
+    <div class="overlay" id="overlay">
+      <div class="card">
+        <h1>Angry Birds <span style="color:#ffd54f">3D</span></h1>
+        <div class="sub">Knock every green pig off the platform. Drag the slingshot back and let it fly across the 3D landscape.</div>
+        <div class="controls">
+          <div>🖱️ <b>Drag & release</b> the bird to launch</div>
+          <div>🎯 Farther back = more power</div>
+          <div>🖐️ <b>Right‑drag</b> to orbit the camera</div>
+          <div>⌨️ <b>R</b> restart level &nbsp;·&nbsp; <b>Space</b> next bird</div>
+        </div>
+        <button id="startBtn">Play</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
